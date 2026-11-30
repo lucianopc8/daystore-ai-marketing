@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+html, body { background: #FDF9F8; color: #151214; }
+body { -webkit-font-smoothing: antialiased; }
+::selection { background: #F4DAD6; }
+.scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: #EBC2BC; border-radius: 999px; }
+.prose-pre { white-space: pre-wrap; word-break: break-word; }
