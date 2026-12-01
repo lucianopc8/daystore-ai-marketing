@@ -46,7 +46,7 @@ Defina `ANTHROPIC_API_KEY` (e opcionalmente `AI_MODEL`, padrão `claude-opus-5-5
 
 ### Ativar banco e login (Supabase)
 1. Crie um projeto em supabase.com.
-2. Rode `supabase/migrations/0001_init.sql` e depois `0002_fase2.sql` no SQL Editor (tabelas, índices e Row Level Security por usuário).
+2. Rode `supabase/migrations/0001_init.sql`, `0002_fase2.sql` e `0003_grants.sql` no SQL Editor (tabelas, índices e Row Level Security por usuário).
 3. Defina `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 4. Ao abrir o sistema, a tela de login aparece. Crie a conta da loja.
 

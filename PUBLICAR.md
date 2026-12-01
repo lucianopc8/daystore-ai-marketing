@@ -4,7 +4,7 @@ Tempo estimado: 15 minutos. Tudo pode ser feito no plano gratuito (a IA da Anthr
 
 ## 1. Banco de dados e login (Supabase)
 1. Entre em https://supabase.com e crie um projeto (região: São Paulo). Guarde a senha do banco.
-2. No menu **SQL Editor**, clique em **New query**, cole todo o conteúdo de `supabase/migrations/0001_init.sql` e clique em **Run**. Depois faça o mesmo com `supabase/migrations/0002_fase2.sql` (campos do CRM e dos resultados por conteúdo). Se você já publicou a Fase 1, rode só o `0002_fase2.sql`.
+2. No menu **SQL Editor**, clique em **New query**, cole todo o conteúdo de `supabase/migrations/0001_init.sql` e clique em **Run**. Depois faça o mesmo com `0002_fase2.sql` (campos do CRM e dos resultados por conteúdo) e `0003_grants.sql` (acesso da API só para usuários logados). Se você já publicou a Fase 1, rode só os dois últimos.
 3. Em **Project Settings → API**, copie:
    - **Project URL** → será `NEXT_PUBLIC_SUPABASE_URL`
    - **anon public key** → será `NEXT_PUBLIC_SUPABASE_ANON_KEY`
