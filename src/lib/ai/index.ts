@@ -8,7 +8,7 @@ import { buildContext, contextForPrompt, type BusinessContext } from "./context"
 import * as rules from "./rules";
 import { generateWithClaude } from "./claude";
 import {
-  Advice, ADVICE_TOPICS, CrmPlan, REPORT_PERIODS, SmartReport, StudioPack, CalendarPlan, CampaignResult, CaptionSet, DailyBrief, FeedPost, ReelsScript, StoreReport, StorySequence, WhatsAppMessages,
+  AdPlanResult, AD_OBJECTIVES, AD_PLACEMENTS, Advice, ADVICE_TOPICS, CrmPlan, REPORT_PERIODS, SmartReport, StudioPack, CalendarPlan, CampaignResult, CaptionSet, DailyBrief, FeedPost, ReelsScript, StoreReport, StorySequence, WhatsAppMessages,
   FEED_TYPES, REELS_TYPES, WA_PURPOSES, WA_STYLES,
   type AiRequest, type AiResponse,
 } from "./schemas";
@@ -94,6 +94,12 @@ function buildJob(ctx: BusinessContext, req: AiRequest): Job {
         fallback: () => rules.campaign(ctx, req),
       };
     }
+    case "ad-plan":
+      return {
+        schema: AdPlanResult,
+        task: `GESTOR DE TRÁFEGO (Meta Ads). Planeje um anúncio com objetivo "${AD_OBJECTIVES[req.objective]}" para os posicionamentos ${req.placements.map((p) => AD_PLACEMENTS[p]).join(", ")}. ${productLine(ctx, req)} ${req.dailyBudget ? `Orçamento: R$ ${req.dailyBudget} por dia.` : "Sugira o orçamento diário."} ${req.days ? `Duração: ${req.days} dias.` : "Sugira a duração."} ${req.notes ? `Observações: ${req.notes}.` : ""} Entregue nome do anúncio e: objetivo no Gerenciador (e por quê), público, região (perto da loja), idade, interesses, criativo, texto principal, título, CTA, orçamento diário (número), duração em dias (número), estratégia de teste e a métrica de sucesso. Nada de promessas de resultado.`,
+        fallback: () => rules.adPlan(ctx, req),
+      };
     case "studio":
       return {
         schema: StudioPack,

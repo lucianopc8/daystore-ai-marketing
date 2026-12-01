@@ -190,13 +190,69 @@ export type TaskInput = z.infer<typeof TaskInput>;
 
 /* ---------------- Biblioteca de conteúdos gerados ---------------- */
 export const SavedContentInput = z.object({
-  module: z.enum(["instagram", "whatsapp", "marketing-ia", "campanha", "relatorios", "estudio"]),
+  module: z.enum(["instagram", "whatsapp", "marketing-ia", "campanha", "relatorios", "estudio", "publicidade"]),
   kind: z.string().max(60),
   title: z.string().max(160),
   payload: z.unknown(),
   engine: z.enum(["claude", "regras"]),
 });
 export type SavedContentInput = z.infer<typeof SavedContentInput>;
+
+/* ---------------- Anúncios (Meta Ads) ---------------- */
+export const AdObjective = z.enum(["vendas", "mensagens-whatsapp", "trafego", "alcance-local", "reconhecimento", "engajamento"]);
+export type AdObjective = z.infer<typeof AdObjective>;
+export const AdPlacement = z.enum(["instagram-feed", "stories", "reels", "facebook", "whatsapp"]);
+export type AdPlacement = z.infer<typeof AdPlacement>;
+export const AdPlan = z.object({
+  objective: z.string().describe("Objetivo de campanha no Gerenciador de Anúncios e por quê"),
+  audience: z.string(),
+  region: z.string(),
+  ageRange: z.string().describe("Faixa de idade sugerida, ex.: 22 a 45"),
+  interests: z.array(z.string()),
+  creative: z.string().describe("Descrição do criativo: formato, cenas ou foto, texto na arte"),
+  primaryText: z.string(),
+  headline: z.string(),
+  cta: z.string(),
+  dailyBudget: z.number(),
+  durationDays: z.number(),
+  testStrategy: z.string().describe("Como testar (A/B de criativo ou público) e quando decidir"),
+  successMetric: z.string().describe("O número que diz se o anúncio deu certo"),
+});
+export type AdPlan = z.infer<typeof AdPlan>;
+export const AdInput = z.object({
+  name: z.string().trim().min(2).max(120),
+  objective: AdObjective,
+  placements: z.array(AdPlacement).min(1).default(["instagram-feed", "stories"]),
+  productId: z.string().nullable().default(null),
+  productName: z.string().max(120).default(""),
+  status: z.enum(["rascunho", "ativo", "pausado", "encerrado"]).default("rascunho"),
+  dailyBudget: money.default(20),
+  startDate: isoDate,
+  days: count.default(7),
+  plan: AdPlan.nullable().default(null),
+  planEngine: z.enum(["claude", "regras", "manual"]).default("manual"),
+  // resultados: manuais até a Meta estar conectada
+  resultsSource: DataSource.default("manual"),
+  spend: money.default(0),
+  impressions: count.default(0),
+  clicks: count.default(0),
+  conversations: count.default(0),
+  sales: count.default(0),
+  revenue: money.default(0),
+  notes: z.string().max(1000).default(""),
+});
+export type AdInput = z.infer<typeof AdInput>;
+
+/* ---------------- Histórico das automações ---------------- */
+export const AutomationRunInput = z.object({
+  automationId: z.string().max(60),
+  key: z.string().max(200), // evita repetir a mesma ação (ex.: "parado:<produto>:2026-12")
+  date: isoDate,
+  summary: z.string().max(500),
+  refType: z.enum(["task", "campaign", "calendar", "report", "none"]).default("none"),
+  refId: z.string().nullable().default(null),
+});
+export type AutomationRunInput = z.infer<typeof AutomationRunInput>;
 
 /* ---------------- Configurações da loja ---------------- */
 export const SettingsInput = z.object({
@@ -209,6 +265,8 @@ export const SettingsInput = z.object({
   differentials: z.string().max(400).default(""),
   bestHours: z.string().max(100).default("12h e 19h"),
   monthlyGoal: money.default(0),
+  // automações ligadas/desligadas (id -> ligada). Ausente = usa o padrão da automação.
+  automations: z.record(z.string(), z.boolean()).default({}),
 });
 export type SettingsInput = z.infer<typeof SettingsInput>;
 
@@ -222,6 +280,8 @@ export const collections = {
   wa_campaigns: WaCampaignInput,
   tasks: TaskInput,
   saved_contents: SavedContentInput,
+  ads: AdInput,
+  automation_runs: AutomationRunInput,
 } as const;
 export type CollectionName = keyof typeof collections;
 export const collectionNames = Object.keys(collections) as CollectionName[];
@@ -235,6 +295,8 @@ export type Contact = WithMeta<ContactInput>;
 export type WaCampaign = WithMeta<WaCampaignInput>;
 export type Task = WithMeta<TaskInput>;
 export type SavedContent = WithMeta<SavedContentInput>;
+export type Ad = WithMeta<AdInput>;
+export type AutomationRun = WithMeta<AutomationRunInput>;
 
 export type CollectionRecord = {
   products: Product;
@@ -245,6 +307,8 @@ export type CollectionRecord = {
   wa_campaigns: WaCampaign;
   tasks: Task;
   saved_contents: SavedContent;
+  ads: Ad;
+  automation_runs: AutomationRun;
 };
 
 export function isCollection(name: string): name is CollectionName {

@@ -137,7 +137,7 @@ export function useAi<T>() {
   return { result, loading, error, run, setResult };
 }
 
-export type Status = { ai: { connected: boolean; model?: string }; database: "local" | "supabase"; auth: boolean; meta: boolean; whatsappApi: boolean };
+export type Status = { ai: { connected: boolean; model?: string }; database: "local" | "supabase"; auth: boolean; meta: boolean; instagram: boolean; whatsappApi: boolean };
 let statusCache: Promise<Status> | null = null;
 export function useStatus() {
   const [status, setStatus] = useState<Status | null>(null);

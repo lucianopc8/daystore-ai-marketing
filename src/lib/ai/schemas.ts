@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CampaignPlan, CampaignType, CalendarKind, ContactSegment } from "@/lib/schemas";
+import { AdObjective, AdPlacement, AdPlan, CampaignPlan, CampaignType, CalendarKind, ContactSegment } from "@/lib/schemas";
 
 /** Formatos de saída da IA. Os mesmos esquemas valem para o Claude (saída estruturada) e para o motor de regras. */
 
@@ -146,6 +146,25 @@ export const CrmPlan = z.object({
 });
 export type CrmPlan = z.infer<typeof CrmPlan>;
 
+export const AdPlanResult = z.object({ name: z.string(), plan: AdPlan });
+export type AdPlanResult = z.infer<typeof AdPlanResult>;
+
+export const AD_OBJECTIVES: Record<AdObjective, string> = {
+  vendas: "Vendas",
+  "mensagens-whatsapp": "Conversas no WhatsApp",
+  trafego: "Tráfego (perfil ou site)",
+  "alcance-local": "Alcance local (perto da loja)",
+  reconhecimento: "Reconhecimento de marca",
+  engajamento: "Engajamento",
+};
+export const AD_PLACEMENTS: Record<AdPlacement, string> = {
+  "instagram-feed": "Feed do Instagram",
+  stories: "Stories",
+  reels: "Reels",
+  facebook: "Facebook",
+  whatsapp: "Clique para WhatsApp",
+};
+
 export const REPORT_PERIODS = { diario: "Relatório diário", semanal: "Relatório semanal", mensal: "Relatório mensal" } as const;
 export type ReportPeriod = keyof typeof REPORT_PERIODS;
 
@@ -230,6 +249,15 @@ export const AiRequest = z.discriminatedUnion("action", [
     objective: z.string().max(200).optional(),
     // foto em data URL (jpeg/png/webp), até ~3,5 MB
     image: z.string().regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, "Imagem inválida").max(4_000_000).optional(),
+  }),
+  z.object({
+    action: z.literal("ad-plan"),
+    objective: AdObjective,
+    placements: z.array(AdPlacement).min(1).max(5),
+    dailyBudget: z.number().min(1).max(100_000).optional(),
+    days: z.number().int().min(1).max(90).optional(),
+    notes: z.string().max(600).optional(),
+    ...productRef,
   }),
   z.object({ action: z.literal("report"), period: z.enum(["diario", "semanal", "mensal"]) }),
   z.object({ action: z.literal("crm-plan") }),

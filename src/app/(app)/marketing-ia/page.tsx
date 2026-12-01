@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Sparkles, Stethoscope, AlertCircle, Lightbulb, Package, Compass, ListTodo, CalendarRange, Save, Printer, History } from "lucide-react";
 import { useAi, useCollection } from "@/lib/client/api";
 import { ADVICE_TOPICS, type Advice, type AdviceTopic, type AiResponse, type StoreReport } from "@/lib/ai/schemas";
+import { GrowthStrategies } from "@/components/growth-strategies";
 import { Button, Card, CopyButton, EmptyState, EngineBadge, ErrorBox, Modal, Notice, PageHeader, Skeleton, useToast } from "@/components/ui";
 
 function reportToText(r: StoreReport) {
@@ -102,6 +103,8 @@ export default function MarketingIaPage() {
           {!adv.loading && !adv.result && !adv.error && <p className="text-sm text-ink-muted">Clique em um tema acima.</p>}
         </div>
       </Card>
+
+      <GrowthStrategies />
 
       <Modal open={historyOpen} onClose={() => setHistoryOpen(false)} title="Relatórios salvos" wide>
         {pastReports.length === 0 ? (
