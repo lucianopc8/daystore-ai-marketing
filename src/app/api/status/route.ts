@@ -7,6 +7,7 @@ export async function GET() {
     database: features.supabase ? "supabase" : "local",
     auth: features.supabase,
     meta: features.meta,
+    instagram: features.instagram,
     whatsappApi: features.whatsappApi,
   }));
 }

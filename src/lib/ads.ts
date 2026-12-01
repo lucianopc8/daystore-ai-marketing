@@ -39,3 +39,22 @@ export function adDecision(input: { spend: number; revenue: number; conversation
   if (roas !== null && roas < 2) return { decision: "testar-nova", reason: `ROAS ${roas.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x: teste um novo produto ou oferta em paralelo.` };
   return { decision: "continuar", reason: "Resultado saudável: mantenha e acompanhe." };
 }
+
+export const DECISION_LABEL: Record<CampaignDecision, string> = {
+  continuar: "Continuar",
+  pausar: "Pausar",
+  "ajustar-publico": "Ajustar o público",
+  "trocar-criativo": "Trocar o criativo",
+  "aumentar-orcamento": "Aumentar o orçamento aos poucos",
+  "testar-nova": "Testar uma nova campanha",
+};
+
+/** Indicadores de um anúncio a partir dos resultados registrados. */
+export function adMetrics(a: { spend: number; impressions: number; clicks: number; conversations: number; revenue: number }) {
+  return {
+    ctr: a.impressions > 0 ? a.clicks / a.impressions : null,
+    cpc: a.clicks > 0 ? a.spend / a.clicks : null,
+    costPerConversation: a.conversations > 0 ? a.spend / a.conversations : null,
+    roas: a.spend > 0 ? a.revenue / a.spend : null,
+  };
+}

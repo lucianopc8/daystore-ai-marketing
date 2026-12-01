@@ -733,3 +733,50 @@ export function crmPlan(ctx: BusinessContext): import("./schemas").CrmPlan {
     ],
   };
 }
+
+/* ===================== Plano de anúncio (Meta Ads) ===================== */
+
+export function adPlan(ctx: BusinessContext, req: Req<"ad-plan">): import("./schemas").AdPlanResult {
+  const p = resolveProduct(ctx, req, (x) => (x.margin ?? 0) * 100 + x.viralScore);
+  const store = ctx.settings.storeName;
+  const city = ctx.settings.city;
+  const pt = priceText(p);
+  const daily = req.dailyBudget ?? (req.objective === "alcance-local" ? 15 : req.objective === "reconhecimento" ? 10 : 20);
+  const days = req.days ?? 7;
+  const viaWa = req.objective === "mensagens-whatsapp" || req.placements.includes("whatsapp");
+  const video = req.placements.includes("reels") || req.placements.includes("stories");
+  const OBJ: Record<string, string> = {
+    vendas: "Vendas (otimizado para conversas, já que a venda acontece no WhatsApp e na loja)",
+    "mensagens-whatsapp": "Engajamento → Mensagens, com destino WhatsApp: cada clique abre uma conversa com a loja",
+    trafego: "Tráfego para o perfil do Instagram, para ganhar visitas e seguidores interessados",
+    "alcance-local": "Reconhecimento → Alcance, limitado a poucos km da loja, para aumentar o movimento físico",
+    reconhecimento: "Reconhecimento → Alcance, para que mais mulheres da região conheçam a marca",
+    engajamento: "Engajamento com a publicação, para turbinar um conteúdo que já está indo bem",
+  };
+  const radius = req.objective === "alcance-local" ? "3 a 5 km" : "10 a 15 km";
+  const interests = ["Moda feminina", "Bijuterias", "Acessórios de moda", "Compras", "Presentes"];
+  if (/brinco|colar|anel|pulseira/i.test(`${p.category} ${p.name}`)) interests.push("Joias");
+  if (/bolsa/i.test(`${p.category} ${p.name}`)) interests.push("Bolsas");
+  if (ctx.upcoming[0]) interests.push(`Presentes para ${ctx.upcoming[0].name}`);
+  return {
+    name: `${AD_NAME[req.objective] ?? "Anúncio"} · ${p.name}`.slice(0, 120),
+    plan: {
+      objective: OBJ[req.objective],
+      audience: `Mulheres que gostam de moda e acessórios, com bom poder de compra para peças${pt ? ` na faixa de${pt.replace(" por", "")}` : " da loja"}. Exclua quem já segue o perfil quando o objetivo for atrair clientes novas.`,
+      region: city ? `${city}, raio de ${radius} a partir da loja` : `Cidade da loja, raio de ${radius} (informe a cidade em Configurações)`,
+      ageRange: req.objective === "alcance-local" ? "20 a 55 anos" : "20 a 45 anos",
+      interests: [...new Set(interests)].slice(0, 7),
+      creative: video
+        ? `Vídeo vertical 9:16 de 10 a 15 s: 1) close de ${p.name} na luz natural, 2) peça em uso num look do dia a dia, 3) tela final com preço e "Chame no WhatsApp". Legenda grande na tela nos primeiros 2 segundos.`
+        : `Carrossel de 3 fotos 4:5: ${p.name} no fundo claro, peça em uso e detalhe do acabamento. Texto curto na primeira foto${pt ? ` com o preço` : ""}.`,
+      primaryText: `${p.description ? p.description + ". " : ""}${p.name}${pt} na ${store}${city ? `, em ${city}` : ""}. ${viaWa ? "Toque no botão e fale com a gente pelo WhatsApp: separamos a sua." : "Venha conhecer ou chame no direct."} ✨`,
+      headline: `${p.name}${pt}`.slice(0, 60),
+      cta: viaWa ? "Enviar mensagem" : req.objective === "trafego" ? "Ver perfil" : req.objective === "alcance-local" ? "Como chegar" : "Saiba mais",
+      dailyBudget: daily,
+      durationDays: days,
+      testStrategy: `Suba 2 criativos (vídeo e foto) no mesmo conjunto, com ${brl(daily)} por dia. Depois de 3 dias, desligue o que tiver custo por ${viaWa ? "conversa" : "resultado"} mais alto e mantenha o melhor. Não mexa no público nos primeiros 3 dias.`,
+      successMetric: viaWa ? `Custo por conversa abaixo de R$ 5 e pelo menos 1 venda a cada 10 conversas` : req.objective === "trafego" ? "Custo por visita ao perfil abaixo de R$ 0,50" : "Alcance de pelo menos 1.000 pessoas da região por R$ 10 investidos",
+    },
+  };
+}
+const AD_NAME: Record<string, string> = { vendas: "Vendas", "mensagens-whatsapp": "WhatsApp", trafego: "Tráfego", "alcance-local": "Alcance local", reconhecimento: "Marca", engajamento: "Engajamento" };

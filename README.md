@@ -21,7 +21,11 @@ Next.js 15 · React 19 · TypeScript · Tailwind CSS · Supabase · Claude (Anth
 | **Relatórios** (Fase 2) | Diário, semanal e mensal: resumo simples, o que funcionou, o que não funcionou, oportunidades e ações principais; números do período; ranking dos conteúdos publicados (resultados anotados no calendário); salvar, copiar e imprimir |
 | Extras | Sinais de produtos e kits sugeridos; simulador de orçamento de anúncios com 3 cenários (projeção); notificações; configurações |
 
-Publicidade (completa) e Automações aparecem no menu marcados como **Fase 3**, com o que já pode ser usado hoje.
+| **Publicidade** (Fase 3) | Plano de anúncio pela IA para Instagram, Facebook, Stories, Reels e WhatsApp (objetivo, público, região, idade, interesses, criativo, texto, título, CTA, orçamento diário, duração e estratégia de teste); resultados manuais com CTR, CPC, custo por conversa e ROAS; recomendação (continuar, pausar, ajustar público, trocar criativo, aumentar verba aos poucos, testar nova campanha); simulador de 3 cenários (projeção); dados reais da Meta Ads quando conectada. O sistema não publica anúncios sozinho |
+| **Automações** (Fase 3) | 8 rotinas que ligam e desligam: produto novo → campanha, sexta → fim de semana, campanha fraca → alerta, produto parado → promoção, cliente inativa → recuperação, data comemorativa → plano, rotina diária de conteúdo e resumo semanal. Rodam uma vez por dia ao abrir o sistema (ou em "Executar agora"), nunca repetem a mesma ação, ignoram dados simulados e **não publicam nem enviam nada**: criam tarefas, rascunhos, ideias no calendário e relatórios |
+| **Integrações** (Fase 3) | Instagram Graph API (seguidores, alcance e visualizações gravados como dado real), Meta Marketing API (leitura das campanhas dos últimos 7 dias) e WhatsApp Cloud API (verificação do número). Status, variáveis que faltam, passo a passo e botão "Testar conexão" em Configurações. Tokens só no servidor |
+| **Análises avançadas** (Fase 3) | Em Relatórios: projeção do mês (marcada como projeção), funil do alcance ao pedido, desempenho por dia da semana, por tipo de conteúdo e por horário, clientes por comportamento (RFM) e curva ABC de produtos |
+| **Estratégias de crescimento** (Fase 3) | Em Marketing IA: 11 estratégias (ticket médio, frequência, clientes novos, fidelização, desejo, escassez verdadeira, indicação, recuperação, conversão, WhatsApp e fluxo na loja), cada uma com objetivo, como executar, custo, dificuldade, resultado esperado, prazo e indicador; as indicadas pelos dados aparecem com ★ e viram tarefas com um clique |
 
 ## Honestidade dos dados
 
@@ -46,7 +50,7 @@ Defina `ANTHROPIC_API_KEY` (e opcionalmente `AI_MODEL`, padrão `claude-opus-5-5
 
 ### Ativar banco e login (Supabase)
 1. Crie um projeto em supabase.com.
-2. Rode `supabase/migrations/0001_init.sql`, `0002_fase2.sql` e `0003_grants.sql` no SQL Editor (tabelas, índices e Row Level Security por usuário).
+2. Rode `supabase/migrations/0001_init.sql`, `0002_fase2.sql`, `0003_grants.sql` e `0004_fase3.sql` no SQL Editor (tabelas, índices e Row Level Security por usuário).
 3. Defina `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 4. Ao abrir o sistema, a tela de login aparece. Crie a conta da loja.
 
@@ -76,5 +80,6 @@ supabase/migrations/     esquema SQL + RLS
 tests/                   testes unitários (Vitest)
 ```
 
-## Próximas fases
-- **Fase 3:** Gestor de publicidade Meta Ads, integrações oficiais (Instagram Graph API, Marketing API, WhatsApp Cloud API), automações liga/desliga, análises avançadas.
+## Próximos passos sugeridos
+- Conectar a Meta (Configurações → Integrações) para trocar o registro manual por dados reais.
+- Definir `ANTHROPIC_API_KEY` para o Claude assumir no lugar do motor de regras.

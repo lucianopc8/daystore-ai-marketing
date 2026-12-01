@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { runAutomations } from "@/lib/client/automations";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
@@ -17,13 +18,13 @@ const NAV = [
   { href: "/instagram", label: "Instagram", icon: Camera },
   { href: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
   { href: "/campanhas", label: "Campanhas", icon: Megaphone },
-  { href: "/publicidade", label: "Publicidade", icon: BarChart3, phase: 3 },
+  { href: "/publicidade", label: "Publicidade", icon: BarChart3 },
   { href: "/estudio", label: "Estúdio Criativo", icon: Palette },
   { href: "/produtos", label: "Produtos", icon: Package },
   { href: "/clientes", label: "Clientes / CRM", icon: Users },
   { href: "/calendario", label: "Calendário", icon: CalendarDays },
   { href: "/relatorios", label: "Relatórios", icon: FileText },
-  { href: "/automacoes", label: "Automações", icon: Workflow, phase: 3 },
+  { href: "/automacoes", label: "Automações", icon: Workflow },
   { href: "/configuracoes", label: "Configurações", icon: Settings },
 ];
 
@@ -45,7 +46,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
   return (
     <nav className="mt-6 flex flex-col gap-0.5">
-      {NAV.map(({ href, label, icon: Icon, phase }) => {
+      {NAV.map(({ href, label, icon: Icon }) => {
         const active = href === "/" ? path === "/" : path.startsWith(href);
         return (
           <Link
@@ -59,7 +60,6 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           >
             <Icon className={clsx("h-4 w-4", active ? "text-rose-light" : "text-white/50 group-hover:text-rose-light")} />
             <span className="flex-1">{label}</span>
-            {phase && <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-champagne-300">Fase {phase}</span>}
           </Link>
         );
       })}
@@ -81,8 +81,8 @@ function StatusFooter() {
         Banco: {status.database === "supabase" ? "Supabase" : "local (sem login)"}
       </div>
       <div className="flex items-center gap-2">
-        <span className="h-2 w-2 rounded-full bg-white/30" />
-        Meta e WhatsApp API: pendentes
+        <span className={clsx("h-2 w-2 rounded-full", status.meta || status.instagram ? "bg-emerald-400" : "bg-white/30")} />
+        Meta: {status.meta || status.instagram ? "configurada" : "pendente"} · WhatsApp API: {status.whatsappApi ? "configurada" : "pendente"}
       </div>
     </div>
   );
@@ -141,6 +141,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const s = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
     setDateLabel(s.charAt(0).toUpperCase() + s.slice(1));
+  }, []);
+
+  // Automações: rodam uma vez por dia, quando o sistema é aberto neste navegador.
+  useEffect(() => {
+    const today = todayISO();
+    let last: string | null = null;
+    try { last = localStorage.getItem("ds-automations-day"); } catch {}
+    if (last === today) return;
+    const t = setTimeout(() => {
+      runAutomations()
+        .then(() => { try { localStorage.setItem("ds-automations-day", today); } catch {} })
+        .catch(() => {});
+    }, 1500);
+    return () => clearTimeout(t);
   }, []);
 
   return (

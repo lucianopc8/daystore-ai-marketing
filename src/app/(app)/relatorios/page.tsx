@@ -4,6 +4,7 @@ import { FileText, CheckCircle2, XCircle, Lightbulb, ListTodo, Printer, Save, Hi
 import { useAi, useCollection } from "@/lib/client/api";
 import { addDays, brl, filterMetrics, formatDateBR, num, todayISO, totals } from "@/lib/metrics";
 import { REPORT_PERIODS, type ReportPeriod, type SmartReport } from "@/lib/ai/schemas";
+import { AdvancedAnalytics } from "@/components/advanced-analytics";
 import { Badge, Button, Card, CopyButton, EmptyState, EngineBadge, ErrorBox, Modal, Notice, PageHeader, Skeleton, Tabs, useToast } from "@/components/ui";
 
 const LEN: Record<ReportPeriod, number> = { diario: 1, semanal: 7, mensal: 30 };
@@ -20,6 +21,7 @@ function reportToText(r: SmartReport) {
 
 export default function ReportsPage() {
   const today = todayISO();
+  const [view, setView] = useState<"relatorio" | "analises">("relatorio");
   const [period, setPeriod] = useState<ReportPeriod>("semanal");
   const ai = useAi<SmartReport>();
   const metrics = useCollection("metrics");
@@ -59,6 +61,8 @@ export default function ReportsPage() {
         subtitle="O que funcionou, o que não funcionou, oportunidades e as ações principais, em linguagem simples."
         actions={<Button variant="secondary" icon={<History className="h-4 w-4" />} onClick={() => setHistoryOpen(true)}>Salvos ({past.length})</Button>}
       />
+      <Tabs value={view} onChange={setView} options={[{ value: "relatorio", label: "Relatório inteligente" }, { value: "analises", label: "Análises avançadas" }]} />
+      {view === "analises" ? <AdvancedAnalytics /> : <>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Tabs value={period} onChange={(p) => { setPeriod(p); setShown(null); }} options={(Object.keys(REPORT_PERIODS) as ReportPeriod[]).map((k) => ({ value: k, label: REPORT_PERIODS[k] }))} />
         <Button variant="gold" loading={ai.loading} icon={<Wand2 className="h-4 w-4" />} onClick={generate}>Gerar {REPORT_PERIODS[period].toLowerCase()}</Button>
@@ -106,6 +110,8 @@ export default function ReportsPage() {
           </div>
         )}
       </Card>
+
+      </>}
 
       <Modal open={historyOpen} onClose={() => setHistoryOpen(false)} title="Relatórios salvos">
         {past.length === 0 ? <p className="text-sm text-ink-muted">Nenhum relatório salvo ainda.</p> : (
