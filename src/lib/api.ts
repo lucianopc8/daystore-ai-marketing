@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { NotAuthenticatedError } from "@/lib/db";
+import { NotAuthenticatedError, StorageNotConfiguredError } from "@/lib/db";
 import { logger } from "@/lib/logger";
 
 export class HttpError extends Error {
@@ -24,6 +24,7 @@ export async function handle(name: string, fn: () => Promise<unknown>) {
       return NextResponse.json({ error: "Dados inválidos", issues }, { status: 400 });
     }
     if (error instanceof NotAuthenticatedError) return NextResponse.json({ error: error.message }, { status: 401 });
+    if (error instanceof StorageNotConfiguredError) return NextResponse.json({ error: error.message }, { status: 503 });
     if (error instanceof HttpError) return NextResponse.json({ error: error.message }, { status: error.status });
     logger.error("api.error", { route: name, error });
     return NextResponse.json({ error: "Erro interno. Tente novamente em instantes." }, { status: 500 });

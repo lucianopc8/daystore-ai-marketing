@@ -33,6 +33,8 @@ cp .env.example .env.local   # opcional: preencha ANTHROPIC_API_KEY
 npm run dev                  # http://localhost:3000
 ```
 
+Passo a passo de publicação: veja [PUBLICAR.md](PUBLICAR.md).
+
 Sem variáveis de ambiente o sistema funciona em **modo local**: dados em `.data/db.json`, sem login, IA pelo motor de regras.
 
 ### Ativar a IA (Claude)
