@@ -6,7 +6,7 @@ import { useAi, useCollection } from "@/lib/client/api";
 import { WA_PURPOSES, WA_STYLES, type WhatsAppMessages } from "@/lib/ai/schemas";
 import { formatDateBR, todayISO } from "@/lib/metrics";
 import type { Contact, ContactSegment, WaCampaign } from "@/lib/schemas";
-import { SEGMENTS, OPT_OUT_LINE, hasOptOut, canMessage } from "@/lib/whatsapp";
+import { SEGMENTS, OPT_OUT_LINE, hasOptOut, canMessage, waLink } from "@/lib/whatsapp";
 import { ProductPicker, cleanRef, type ProductRef } from "@/components/product-picker";
 import { Badge, Button, Card, CopyButton, EmptyState, EngineBadge, ErrorBox, Field, Input, Modal, Notice, PageHeader, Select, Skeleton, SourceBadge, Tabs, Textarea, useToast } from "@/components/ui";
 
@@ -231,7 +231,7 @@ function SendModal({ campaign, contacts, onClose }: { campaign: WaCampaign; cont
                 <Badge tone="green"><CheckCircle2 className="h-3 w-3" /> Enviada</Badge>
               ) : (
                 <div className="flex gap-2">
-                  <a href={`https://wa.me/${c.phone}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700">
+                  <a href={waLink(c.phone, msg)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700">
                     <ExternalLink className="h-3.5 w-3.5" /> Abrir no WhatsApp
                   </a>
                   <Button size="sm" variant="secondary" onClick={() => markSent(c.id)}>Marcar enviada</Button>
@@ -311,7 +311,7 @@ function Contacts() {
           </button>
         ))}
       </div>
-      <Card title="Contatos" subtitle="Segmentos para campanhas de WhatsApp. O CRM completo chega na Fase 2." action={<Button size="sm" icon={<UserPlus className="h-4 w-4" />} onClick={() => setModal("new")}>Novo contato</Button>}>
+      <Card title="Contatos" subtitle="Segmentos para campanhas de WhatsApp. Estágios, compras e próxima ação ficam em Clientes / CRM." action={<Button size="sm" icon={<UserPlus className="h-4 w-4" />} onClick={() => setModal("new")}>Novo contato</Button>}>
         {loading ? <Skeleton className="h-40" /> : list.length === 0 ? <EmptyState icon={<Users className="h-6 w-6" />} title="Nenhum contato" text="Cadastre clientes que autorizaram receber mensagens." /> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">

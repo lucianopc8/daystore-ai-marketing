@@ -212,11 +212,11 @@ export function campaignHealth(c: Campaign, today: string): CampaignHealth {
       ? { level: "atencao", reason: `Ativa há ${elapsed} dias sem resultados registrados` }
       : { level: "sem-dados", reason: "Ainda sem resultados registrados" };
   }
-  if (roas !== null && roas < 1.5) return { level: "atencao", reason: `ROAS baixo (${roas.toFixed(1)}x): vendendo pouco para o que investe` };
+  if (roas !== null && roas < 1.5) return { level: "atencao", reason: `ROAS baixo (${roas.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x): vendendo pouco para o que investe` };
   if (c.spend > 0 && c.sales === 0 && elapsed >= 3) return { level: "atencao", reason: "Investindo sem vendas registradas" };
-  if (roas !== null && roas >= 4) return { level: "otima", reason: `ROAS ${roas.toFixed(1)}x: excelente retorno` };
+  if (roas !== null && roas >= 4) return { level: "otima", reason: `ROAS ${roas.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x: excelente retorno` };
   if (diffDays(c.endDate, today) <= 1 && diffDays(c.endDate, today) >= 0) return { level: "atencao", reason: "Termina amanhã: hora do reforço final" };
-  return { level: "ok", reason: roas !== null ? `ROAS ${roas.toFixed(1)}x` : "Resultados sem investimento pago" };
+  return { level: "ok", reason: roas !== null ? `ROAS ${roas.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x` : "Resultados sem investimento pago" };
 }
 
 /* ===================== Formatação ===================== */

@@ -34,8 +34,8 @@ export function adDecision(input: { spend: number; revenue: number; conversation
   if (input.days < 3 || input.spend < 30) return { decision: "continuar", reason: "Pouco tempo ou verba para conclusões: deixe rodar pelo menos 3 dias." };
   if (input.ctr !== undefined && input.ctr !== null && input.ctr < 0.008) return { decision: "trocar-criativo", reason: "Poucas pessoas clicam: o criativo não está chamando atenção." };
   if (input.conversations === 0) return { decision: "ajustar-publico", reason: "Gastou sem gerar conversas: o público pode estar errado." };
-  if (roas !== null && roas < 1) return { decision: "pausar", reason: `ROAS ${roas.toFixed(1)}x: está gastando mais do que vende.` };
-  if (roas !== null && roas >= 3) return { decision: "aumentar-orcamento", reason: `ROAS ${roas.toFixed(1)}x: aumente 20% a cada 3 dias, acompanhando.` };
-  if (roas !== null && roas < 2) return { decision: "testar-nova", reason: `ROAS ${roas.toFixed(1)}x: teste um novo produto ou oferta em paralelo.` };
+  if (roas !== null && roas < 1) return { decision: "pausar", reason: `ROAS ${roas.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x: está gastando mais do que vende.` };
+  if (roas !== null && roas >= 3) return { decision: "aumentar-orcamento", reason: `ROAS ${roas.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x: aumente 20% a cada 3 dias, acompanhando.` };
+  if (roas !== null && roas < 2) return { decision: "testar-nova", reason: `ROAS ${roas.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x: teste um novo produto ou oferta em paralelo.` };
   return { decision: "continuar", reason: "Resultado saudável: mantenha e acompanhe." };
 }

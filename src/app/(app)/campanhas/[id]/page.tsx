@@ -82,7 +82,7 @@ export default function CampaignDetail({ params }: { params: Promise<{ id: strin
           ))}
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-ink-muted">ROAS: <strong className="text-ink">{roas === null ? "—" : `${roas.toFixed(2)}x`}</strong>{c.sales > 0 && c.spend > 0 && <> · custo por venda: <strong className="text-ink">{brl(c.spend / c.sales)}</strong></>}</p>
+          <p className="text-sm text-ink-muted">ROAS: <strong className="text-ink">{roas === null ? "—" : `${roas.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}x`}</strong>{c.sales > 0 && c.spend > 0 && <> · custo por venda: <strong className="text-ink">{brl(c.spend / c.sales)}</strong></>}</p>
           <Button onClick={saveResults}>Salvar resultados</Button>
         </div>
         {c.spend > 0 && (() => {

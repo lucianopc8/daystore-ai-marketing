@@ -5,7 +5,7 @@ Gerente de marketing com IA da **Day Store Acessórios**. Responde todo dia à p
 
 Next.js 15 · React 19 · TypeScript · Tailwind CSS · Supabase · Claude (Anthropic)
 
-## Fase 1 (esta versão)
+## Módulos
 
 | Módulo | O que já funciona |
 |---|---|
@@ -15,9 +15,13 @@ Next.js 15 · React 19 · TypeScript · Tailwind CSS · Supabase · Claude (Anth
 | **WhatsApp** | 11 objetivos × 6 estilos de mensagem, contatos com segmentos e consentimento, campanhas com aprovação obrigatória (consentimento + opção de sair), envio manual pelo link oficial `wa.me` com mensagem personalizada, registro de "SAIR" |
 | **Campanhas** | **CRIAR CAMPANHA COM IA** para 13 tipos (nome, objetivo, estratégia, público, produto, oferta, duração, calendário, post, Stories, Reels, WhatsApp, anúncio, CTA, métricas), ações enviadas ao calendário, resultados, ROAS, saúde da campanha e sugestão (continuar, pausar, ajustar...) |
 | **Calendário** | Visão mensal e semanal, 7 tipos de conteúdo, 5 status (ideia → resultado analisado), montagem automática de 7 ou 30 dias pela IA com a lógica semanal da loja e datas comemorativas |
-| Extras | Catálogo de produtos com sinais (parado, alta margem, novo, mais vendido, últimas unidades, potencial viral) e kits sugeridos; simulador de orçamento de anúncios com 3 cenários (projeção); notificações; configurações |
+| **Estúdio Criativo** (Fase 2) | Upload da foto do produto (redimensionada no navegador e analisada pelo Claude), pacote com ideia de campanha, texto promocional, legenda e hashtags, 5 Stories, roteiro de Reels, criativo de anúncio, WhatsApp com opção de sair, composição visual, prompt de imagem e vídeo publicitário; **Criar campanha completa para este produto** (salva a campanha e envia as ações ao calendário); pacotes salvos |
+| **Inteligência de produtos** (Fase 2) | Listas de potencial viral (com nota), maior margem, parados, para promoção, para campanhas e para kits; botão "Criar conteúdo" leva o produto ao Estúdio |
+| **Clientes / CRM** (Fase 2) | Estágios lead novo, interessado, cliente, VIP e inativo com reclassificação sugerida pelas compras; interesse e produtos vistos; registro de compras (total, última compra, histórico); próxima ação por cliente respeitando o consentimento; plano por grupo com mensagens prontas; importação de lista (entra sem consentimento) |
+| **Relatórios** (Fase 2) | Diário, semanal e mensal: resumo simples, o que funcionou, o que não funcionou, oportunidades e ações principais; números do período; ranking dos conteúdos publicados (resultados anotados no calendário); salvar, copiar e imprimir |
+| Extras | Sinais de produtos e kits sugeridos; simulador de orçamento de anúncios com 3 cenários (projeção); notificações; configurações |
 
-Publicidade (completa), Estúdio Criativo, CRM, Relatórios e Automações aparecem no menu marcados como **Fase 2/3**, com o que já pode ser usado hoje.
+Publicidade (completa) e Automações aparecem no menu marcados como **Fase 3**, com o que já pode ser usado hoje.
 
 ## Honestidade dos dados
 
@@ -42,7 +46,7 @@ Defina `ANTHROPIC_API_KEY` (e opcionalmente `AI_MODEL`, padrão `claude-opus-5-5
 
 ### Ativar banco e login (Supabase)
 1. Crie um projeto em supabase.com.
-2. Rode `supabase/migrations/0001_init.sql` no SQL Editor (tabelas, índices e Row Level Security por usuário).
+2. Rode `supabase/migrations/0001_init.sql` e depois `0002_fase2.sql` no SQL Editor (tabelas, índices e Row Level Security por usuário).
 3. Defina `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 4. Ao abrir o sistema, a tela de login aparece. Crie a conta da loja.
 
@@ -53,7 +57,7 @@ Defina `ANTHROPIC_API_KEY` (e opcionalmente `AI_MODEL`, padrão `claude-opus-5-5
 ```bash
 npm run typecheck   # TypeScript estrito
 npm run lint
-npm test            # 43 testes (métricas, motor de regras, WhatsApp, simulador, esquemas da IA)
+npm test            # 68 testes (métricas, motor de regras, CRM, relatórios, estúdio, WhatsApp, simulador, esquemas da IA)
 npm run build
 ```
 
@@ -73,5 +77,4 @@ tests/                   testes unitários (Vitest)
 ```
 
 ## Próximas fases
-- **Fase 2:** Estúdio Criativo (upload de foto, campanha completa por produto), inteligência de produtos completa, CRM com próxima ação por cliente, relatórios diário/semanal/mensal.
 - **Fase 3:** Gestor de publicidade Meta Ads, integrações oficiais (Instagram Graph API, Marketing API, WhatsApp Cloud API), automações liga/desliga, análises avançadas.

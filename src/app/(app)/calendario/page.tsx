@@ -191,6 +191,18 @@ function ItemModal({ value, onClose }: { value: CalendarItem | { date: string };
           <Field label="Produto"><Select value={f.productId ?? ""} onChange={(e) => setF({ ...f, productId: e.target.value || null })}><option value="">Nenhum</option>{products.items.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
           <Field label="Campanha"><Select value={f.campaignId ?? ""} onChange={(e) => setF({ ...f, campaignId: e.target.value || null })}><option value="">Nenhuma</option>{campaigns.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
         </div>
+        {(f.status === "publicado" || f.status === "analisado") && (
+          <div className="rounded-xl border border-blush-100 bg-blush-50/50 p-3">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-muted">Resultado deste conteúdo (manual)</p>
+            <div className="grid grid-cols-3 gap-2">
+              <Field label="Visualizações"><Input inputMode="numeric" value={String(f.resultViews ?? 0)} onChange={(e) => setF({ ...f, resultViews: Math.max(0, Math.round(Number(e.target.value.replace(/\D/g, "")) || 0)) })} /></Field>
+              <Field label="Interações"><Input inputMode="numeric" value={String(f.resultEngagement ?? 0)} onChange={(e) => setF({ ...f, resultEngagement: Math.max(0, Math.round(Number(e.target.value.replace(/\D/g, "")) || 0)) })} /></Field>
+              <Field label="Vendas"><Input inputMode="numeric" value={String(f.resultSales ?? 0)} onChange={(e) => setF({ ...f, resultSales: Math.max(0, Math.round(Number(e.target.value.replace(/\D/g, "")) || 0)) })} /></Field>
+            </div>
+            <Field label="Observações" className="mt-2"><Input maxLength={500} value={f.resultNotes ?? ""} onChange={(e) => setF({ ...f, resultNotes: e.target.value })} placeholder="Ex.: muitas perguntas no direct" /></Field>
+            <p className="mt-1 text-[11px] text-ink-muted">Esses números alimentam os relatórios e mostram qual conteúdo vende mais.</p>
+          </div>
+        )}
         {isEdit && value.origin !== "manual" && <p className="text-xs text-ink-muted">Sugerido pelo {value.origin === "ia" ? "Claude (IA)" : "motor de regras"}.</p>}
         <div className="flex flex-wrap justify-between gap-2 pt-2">
           {isEdit ? <Button type="button" variant="danger" icon={<Trash2 className="h-4 w-4" />} onClick={async () => { try { await remove(value.id); onClose(); } catch (err) { toast((err as Error).message, "error"); } }}>Excluir</Button> : <span />}

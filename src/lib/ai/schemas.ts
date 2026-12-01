@@ -114,6 +114,41 @@ export const ADVICE_TOPICS = {
 } as const;
 export type AdviceTopic = keyof typeof ADVICE_TOPICS;
 
+export const StudioPack = z.object({
+  title: z.string(),
+  campaignIdea: z.string(),
+  promoText: z.string().describe("Texto promocional curto para arte ou vitrine"),
+  caption: z.string().describe("Legenda completa para o feed com emojis e CTA"),
+  hashtags: z.array(z.string()),
+  stories: z.array(z.string()).describe("Sequência de 5 Stories"),
+  reels: z.object({ hook: z.string(), scenes: z.array(z.string()), audio: z.string(), cta: z.string() }),
+  ad: z.object({ format: z.string(), headline: z.string(), primaryText: z.string(), cta: z.string(), audience: z.string() }),
+  whatsapp: z.string().describe("Mensagem com [nome] e opção de sair"),
+  visualComposition: z.string().describe("Como montar a foto/arte: fundo, luz, objetos, enquadramento"),
+  imagePrompt: z.string().describe("Prompt detalhado (em inglês) para gerar uma imagem publicitária do produto"),
+  videoSuggestion: z.string().describe("Ideia de vídeo publicitário de 15 a 30 segundos"),
+  photoNotes: z.string().describe("O que a foto enviada mostra e como melhorá-la; vazio se não houver foto"),
+});
+export type StudioPack = z.infer<typeof StudioPack>;
+
+export const SmartReport = z.object({
+  title: z.string(),
+  summary: z.string().describe("Resumo em linguagem simples, sem termos técnicos"),
+  worked: z.array(z.string()).describe("O que funcionou: conteúdos, produtos e campanhas"),
+  notWorked: z.array(z.string()).describe("O que não funcionou"),
+  opportunities: z.array(z.string()),
+  actions: z.array(z.string()).describe("3 a 5 ações principais, em ordem de prioridade"),
+});
+export type SmartReport = z.infer<typeof SmartReport>;
+
+export const CrmPlan = z.object({
+  groups: z.array(z.object({ stage: z.string(), count: z.number(), action: z.string(), message: z.string().describe("Mensagem de WhatsApp com [nome] e opção de sair") })),
+});
+export type CrmPlan = z.infer<typeof CrmPlan>;
+
+export const REPORT_PERIODS = { diario: "Relatório diário", semanal: "Relatório semanal", mensal: "Relatório mensal" } as const;
+export type ReportPeriod = keyof typeof REPORT_PERIODS;
+
 /* ---------------- Entradas ---------------- */
 
 export const FEED_TYPES = {
@@ -183,7 +218,21 @@ export const AiRequest = z.discriminatedUnion("action", [
     endDate: z.string(),
     budget: z.number().min(0).max(1_000_000).default(0),
     notes: z.string().max(600).optional(),
+    productName: z.string().max(120).optional(),
+    productDetails: z.string().max(800).optional(),
   }),
+  z.object({
+    action: z.literal("studio"),
+    productName: z.string().trim().min(2).max(120),
+    price: z.number().min(0).max(1_000_000).optional(),
+    description: z.string().max(800).optional(),
+    audience: z.string().max(200).optional(),
+    objective: z.string().max(200).optional(),
+    // foto em data URL (jpeg/png/webp), até ~3,5 MB
+    image: z.string().regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, "Imagem inválida").max(4_000_000).optional(),
+  }),
+  z.object({ action: z.literal("report"), period: z.enum(["diario", "semanal", "mensal"]) }),
+  z.object({ action: z.literal("crm-plan") }),
   z.object({ action: z.literal("calendar"), startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), days: z.number().int().min(1).max(31) }),
 ]);
 export type AiRequest = z.infer<typeof AiRequest>;

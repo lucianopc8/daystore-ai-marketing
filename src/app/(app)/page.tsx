@@ -70,7 +70,7 @@ export default function DashboardPage() {
     { label: "Leads captados", value: num(t.leads), delta: variation(t.leads, p.leads) },
     { label: "Conversão de clientes", value: t.conversion === null ? "—" : pct(t.conversion), hint: "Pedidos ÷ leads", delta: variation(t.conversion, p.conversion) },
     { label: "Investimento em anúncios", value: brl(t.adSpend), delta: variation(t.adSpend, p.adSpend), invert: true },
-    { label: "ROAS", value: t.roas === null ? "—" : `${t.roas.toFixed(1)}x`, hint: "Vendas do marketing ÷ investimento em anúncios", delta: variation(t.roas, p.roas) },
+    { label: "ROAS", value: t.roas === null ? "—" : `${t.roas.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x`, hint: "Vendas do marketing ÷ investimento em anúncios", delta: variation(t.roas, p.roas) },
     { label: "Custo por cliente", value: t.cac === null ? "—" : brl(t.cac), hint: "Investimento ÷ clientes novos", delta: variation(t.cac, p.cac), invert: true },
   ];
 
@@ -193,7 +193,7 @@ export default function DashboardPage() {
               {bestCampaigns.map((c, i) => (
                 <p key={c.id} className="flex justify-between text-sm">
                   <span className="truncate">{i + 1}. {c.name}</span>
-                  <span className="font-medium text-rose-deep">{campaignRoas(c)!.toFixed(1)}x</span>
+                  <span className="font-medium text-rose-deep">{campaignRoas(c)!.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x</span>
                 </p>
               ))}
             </div>

@@ -120,12 +120,22 @@ export const CalendarItemInput = z.object({
   campaignId: z.string().nullable().default(null),
   productId: z.string().nullable().default(null),
   origin: z.enum(["manual", "ia", "regras"]).default("manual"),
+  // resultados do conteúdo depois de publicado (manual até a integração com a Meta)
+  resultViews: count.default(0),
+  resultEngagement: count.default(0),
+  resultSales: count.default(0),
+  resultNotes: z.string().max(500).default(""),
 });
 export type CalendarItemInput = z.infer<typeof CalendarItemInput>;
 
 /* ---------------- Contatos (base para WhatsApp/CRM) ---------------- */
 export const ContactSegment = z.enum(["novo", "recente", "vip", "inativo", "frequente"]);
 export type ContactSegment = z.infer<typeof ContactSegment>;
+export const ContactStage = z.enum(["lead-novo", "interessado", "cliente", "vip", "inativo"]);
+export type ContactStage = z.infer<typeof ContactStage>;
+export const PurchaseEntry = z.object({ date: isoDate, amount: money, product: z.string().max(120).default("") });
+export type PurchaseEntry = z.infer<typeof PurchaseEntry>;
+
 export const ContactInput = z.object({
   name: z.string().trim().min(2).max(120),
   phone: z
@@ -141,6 +151,10 @@ export const ContactInput = z.object({
   totalSpent: money.default(0),
   purchases: count.default(0),
   productsBought: z.array(z.string()).default([]),
+  stage: ContactStage.default("lead-novo"),
+  interest: z.string().max(200).default(""),
+  productsViewed: z.array(z.string().max(120)).max(50).default([]),
+  purchaseLog: z.array(PurchaseEntry).max(500).default([]),
   origin: z.string().max(60).default(""),
   notes: z.string().max(1000).default(""),
   source: DataSource.default("manual"),
@@ -176,7 +190,7 @@ export type TaskInput = z.infer<typeof TaskInput>;
 
 /* ---------------- Biblioteca de conteúdos gerados ---------------- */
 export const SavedContentInput = z.object({
-  module: z.enum(["instagram", "whatsapp", "marketing-ia", "campanha"]),
+  module: z.enum(["instagram", "whatsapp", "marketing-ia", "campanha", "relatorios", "estudio"]),
   kind: z.string().max(60),
   title: z.string().max(160),
   payload: z.unknown(),

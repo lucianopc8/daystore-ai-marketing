@@ -131,6 +131,7 @@ export type BusinessContext = {
   contacts: { total: number; optIn: number; bySegment: Record<string, number> };
   tasksOpen: Task[];
   upcoming: ReturnType<typeof upcomingDates>;
+  raw: { metrics: Metric[]; calendar: CalendarItem[]; contacts: Contact[]; campaigns: Campaign[] };
 };
 
 export function buildContext(input: {
@@ -167,6 +168,7 @@ export function buildContext(input: {
     contacts: { total: input.contacts.length, optIn: reachable.length, bySegment },
     tasksOpen: input.tasks.filter((t) => t.status !== "feita"),
     upcoming: upcomingDates(today),
+    raw: { metrics: input.metrics, calendar: input.calendar, contacts: input.contacts, campaigns: input.campaigns },
   };
 }
 
