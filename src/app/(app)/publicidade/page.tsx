@@ -34,7 +34,7 @@ export default function AdsPage() {
                 <div className="flex justify-between"><dt className="text-ink-muted">Conversas no WhatsApp</dt><dd>{num(s.conversations)}</dd></div>
                 <div className="flex justify-between"><dt className="text-ink-muted">Vendas</dt><dd>{num(s.sales)}</dd></div>
                 <div className="flex justify-between"><dt className="text-ink-muted">Faturamento</dt><dd>{brl(s.revenue)}</dd></div>
-                <div className="flex justify-between font-medium"><dt>ROAS</dt><dd>{s.roas === null ? "—" : `${s.roas.toFixed(1)}x`}</dd></div>
+                <div className="flex justify-between font-medium"><dt>ROAS</dt><dd>{s.roas === null ? "—" : `${s.roas.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x`}</dd></div>
               </dl>
             </div>
           ))}

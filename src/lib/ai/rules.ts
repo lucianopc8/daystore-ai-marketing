@@ -189,15 +189,15 @@ export function analyzeStore(ctx: BusinessContext): StoreReport {
   } else {
     const rv = p.revenue > 0 ? (t.revenue - p.revenue) / p.revenue : null;
     diagnosis = `Nos últimos 30 dias o marketing gerou ${brl(t.revenue)} em ${t.orders} pedidos${rv !== null ? ` (${rv >= 0 ? "+" : ""}${pct(rv)} em relação aos 30 dias anteriores)` : ""}. ${
-      t.adSpend > 0 ? `Foram investidos ${brl(t.adSpend)} em anúncios, com retorno de ${t.roas?.toFixed(1)}x (cada R$ 1 virou R$ ${t.roas?.toFixed(2)}).` : "Não houve investimento em anúncios registrado."
+      t.adSpend > 0 ? `Foram investidos ${brl(t.adSpend)} em anúncios, com retorno de ${(t.roas ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x (cada R$ 1 virou ${brl(t.roas ?? 0)}).` : "Não houve investimento em anúncios registrado."
     } ${t.whatsappClicks > 0 ? `O WhatsApp recebeu ${t.whatsappClicks} cliques e ${t.leads} contatos.` : ""}`.trim();
     if (ctx.simulatedShare > 0) diagnosis += ` Atenção: ${Math.round(ctx.simulatedShare * 100)}% desses números são dados SIMULADOS de exemplo.`;
     if (rv !== null && rv < -0.1) problems.push(`As vendas pelo marketing caíram ${pct(Math.abs(rv))} em relação ao mês anterior.`);
-    if (t.roas !== null && t.roas < 2) problems.push(`Os anúncios estão com retorno baixo (${t.roas.toFixed(1)}x). Abaixo de 2x, normalmente a conta não fecha.`);
+    if (t.roas !== null && t.roas < 2) problems.push(`Os anúncios estão com retorno baixo (${t.roas.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x). Abaixo de 2x, normalmente a conta não fecha.`);
     if (t.leads > 0 && t.conversion !== null && t.conversion < 0.2) problems.push(`Só ${pct(t.conversion)} dos contatos viraram pedido: falta acompanhamento no WhatsApp.`);
     if (t.engagementRate !== null && t.engagementRate < 0.03) problems.push("O engajamento do Instagram está baixo para o número de visualizações: os conteúdos não estão gerando conversa.");
     if (t.followerGrowth !== null && t.followerGrowth <= 0) problems.push("O Instagram não ganhou seguidores no período.");
-    if (t.roas !== null && t.roas >= 3) opps.push(`Os anúncios estão dando ${t.roas.toFixed(1)}x de retorno: dá para aumentar o orçamento aos poucos (20% a cada 3 dias).`);
+    if (t.roas !== null && t.roas >= 3) opps.push(`Os anúncios estão dando ${t.roas.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x de retorno: dá para aumentar o orçamento aos poucos (20% a cada 3 dias).`);
     if (t.whatsappClicks > 0 && t.leads < t.whatsappClicks * 0.5) opps.push("Muitos cliques no WhatsApp não viram conversa: use uma mensagem automática de boas-vindas com catálogo.");
   }
   if (stalled.length) problems.push(`${stalled.length} produto(s) parado(s) no estoque há mais de 45 dias (ex.: ${stalled.slice(0, 3).map((x) => x.name).join(", ")}).`);
@@ -456,9 +456,11 @@ export function campaign(ctx: BusinessContext, req: Req<"campaign">): CampaignRe
     req.type === "queima-estoque" || req.type === "liquidacao"
       ? ctx.products.filter((p) => p.tags.includes("parado")).slice(0, 3)
       : [...ctx.products].sort((a, b) => b.viralScore - a.viralScore).slice(0, 3);
-  const prods = chosen.length ? chosen : fallback;
-  const productText = prods.length ? prods.map((p) => `${p.name} (${brl(p.price)})`).join(", ") : "Produtos selecionados da loja";
-  const main = prods[0]?.name ?? "nossas peças";
+  const prods = chosen.length ? chosen : req.productName ? [] : fallback;
+  const productText = req.productName
+    ? `${req.productName}${req.productDetails ? `: ${req.productDetails}` : ""}`
+    : prods.length ? prods.map((p) => `${p.name} (${brl(p.price)})`).join(", ") : "Produtos selecionados da loja";
+  const main = req.productName ?? prods[0]?.name ?? "nossas peças";
   const days = Math.max(1, diffDays(req.endDate, req.startDate) + 1);
   const store = ctx.settings.storeName;
   const city = ctx.settings.city;
@@ -596,4 +598,138 @@ export function advice(ctx: BusinessContext, topic: import("./schemas").AdviceTo
     case "melhorar-instagram":
       return { title: "Como melhorar o Instagram", summary: "Constância, Reels e prova social.", actions: ["1 post por dia + 5 Stories diários.", "3 Reels por semana com gancho nos 3 primeiros segundos.", "Destaques organizados: Novidades, Brincos, Colares, Presentes, Clientes, Como comprar.", "Bio com cidade, entrega e link direto para o WhatsApp.", "Repostar clientes usando os produtos (com autorização)."], why: t.engagementRate !== null ? `Engajamento atual: ${pct(t.engagementRate)} das visualizações.` : noData };
   }
+}
+
+/* ===================== Estúdio Criativo ===================== */
+
+export function studio(ctx: BusinessContext, req: Req<"studio">): import("./schemas").StudioPack {
+  const p: ProductLike = { name: req.productName, price: req.price ?? null, category: "acessório", description: req.description ?? "" };
+  const obj = req.objective?.trim() || "vender mais";
+  const aud = req.audience?.trim() || ctx.settings.audience;
+  const store = ctx.settings.storeName;
+  const pt = priceText(p);
+  const feed = instagramFeed(ctx, { action: "instagram-feed", type: "desejo", productName: req.productName, details: req.description });
+  const reels = instagramReels(ctx, { action: "instagram-reels", type: "produtos", productName: req.productName, details: req.description });
+  const stories = instagramStories(ctx, { action: "instagram-stories", productName: req.productName, details: req.description });
+  const city = ctx.settings.city;
+  return {
+    title: `Pacote criativo: ${p.name}`,
+    campaignIdea: `"${p.name}: o detalhe que faltava". Campanha de 7 dias com foco em ${obj}, mostrando a peça em 3 ocasiões (dia a dia, trabalho e noite), prova social de clientes e chamada para reservar pelo WhatsApp. Público: ${aud}.`,
+    promoText: `${p.name}${pt}\\nElegância nos detalhes ✨ Reserve pelo WhatsApp`.replace("\\n", "\n"),
+    caption: feed.caption,
+    hashtags: feed.hashtags,
+    stories: stories.stories.map((s) => `${s.goal}: ${s.text} (${s.visual}; ${s.interaction})`),
+    reels: { hook: reels.hook, scenes: reels.scenes.map((s) => `${s.scene} · texto: "${s.screenText}" (${s.seconds}s)`), audio: reels.audio, cta: reels.cta },
+    ad: {
+      format: "Reels/Stories 9:16 de 15 segundos (e versão carrossel para o feed)",
+      headline: `${p.name}${pt}`,
+      primaryText: `${p.description ? p.description + " " : ""}Pronta entrega na ${store}${city ? ` em ${city}` : ""}. Chame no WhatsApp e garanta a sua. 💗`,
+      cta: "Enviar mensagem",
+      audience: `Mulheres de 20 a 45 anos${city ? ` a até 10 km de ${city}` : " na sua região"}, interesses: moda feminina, bijuterias, acessórios, presentes`,
+    },
+    whatsapp: `Oi, [nome]! ✨ Acabou de chegar na ${store}: ${p.name}${pt}. ${p.description ? p.description + " " : ""}Quer que eu te mande fotos ou separe uma para você?\n\n(Se não quiser mais receber nossas mensagens, responda SAIR.)`,
+    visualComposition: `Fundo liso rosa blush ou champagne (cartolina ou tecido), luz natural lateral perto de uma janela, ${p.name} no centro com um pequeno apoio (pires de cerâmica, flor seca ou caixinha da loja). Foto 4:5 para o feed, com espaço livre em cima para o texto; segunda foto com a peça em uso (mão, orelha ou colo) e terceira em close no acabamento.`,
+    imagePrompt: `Luxury product photography of ${p.name} (women's fashion accessory), centered on a soft blush pink and champagne background, natural window light from the left, subtle shadows, small ceramic dish and dried flowers as props, shallow depth of field, elegant minimalist editorial style, 4:5 aspect ratio, high detail on metal and texture, no text`,
+    videoSuggestion: `Vídeo de 20s: (1) mão abrindo a caixinha da ${store} em câmera lenta; (2) close da peça girando na luz; (3) peça em uso em transição do look de dia para o de noite; (4) tela final com preço e "Reserve pelo WhatsApp". Trilha elegante tipo lounge suave.`,
+    photoNotes: req.image ? "Foto recebida. A análise automática da imagem precisa da IA conectada (Claude); por enquanto, siga a composição sugerida." : "",
+  };
+}
+
+/* ===================== Relatório inteligente ===================== */
+
+export function smartReport(ctx: BusinessContext, period: import("./schemas").ReportPeriod): import("./schemas").SmartReport {
+  const len = period === "diario" ? 1 : period === "semanal" ? 7 : 30;
+  const end = ctx.today;
+  const start = addDays(end, -(len - 1));
+  const pStart = addDays(start, -len), pEnd = addDays(start, -1);
+  const inR = (d: string, a: string, b: string) => d >= a && d <= b;
+  const ms = ctx.raw.metrics.filter((m) => inR(m.date, start, end));
+  const prev = ctx.raw.metrics.filter((m) => inR(m.date, pStart, pEnd));
+  const sum = (l: typeof ms, k: "revenue" | "orders" | "igViews" | "whatsappClicks" | "adSpend" | "leads") => l.reduce((a, m) => a + m[k], 0);
+  const rev = sum(ms, "revenue"), prevRev = sum(prev, "revenue");
+  const sim = ms.some((m) => m.source === "simulado");
+  const label = period === "diario" ? "hoje" : period === "semanal" ? "nos últimos 7 dias" : "nos últimos 30 dias";
+  const worked: string[] = [], notWorked: string[] = [], opps: string[] = [];
+
+  let summary: string;
+  if (!ms.length) {
+    summary = `Não há resultados registrados ${label}. Sem números, não dá para dizer o que funcionou. Registre as vendas e as visualizações no dashboard (leva 2 minutos por dia).`;
+  } else {
+    const diff = prevRev > 0 ? (rev - prevRev) / prevRev : null;
+    summary = `${label.charAt(0).toUpperCase() + label.slice(1)} o marketing trouxe ${brl(rev)} em ${sum(ms, "orders")} pedidos${diff !== null ? `, ${diff >= 0 ? "mais" : "menos"} ${pct(Math.abs(diff))} que no período anterior` : ""}. O Instagram teve ${sum(ms, "igViews").toLocaleString("pt-BR")} visualizações e o WhatsApp recebeu ${sum(ms, "whatsappClicks")} cliques.${sum(ms, "adSpend") > 0 ? ` Para cada R$ 1 colocado em anúncio, voltaram ${brl(rev / sum(ms, "adSpend"))} em vendas.` : ""}${sim ? " Atenção: parte destes números é SIMULADA (exemplo), não resultado real." : ""}`;
+    if (diff !== null && diff > 0.05) worked.push(`As vendas subiram ${pct(diff)} em relação ao período anterior.`);
+    if (diff !== null && diff < -0.05) notWorked.push(`As vendas caíram ${pct(Math.abs(diff))} em relação ao período anterior.`);
+    const best = [...ms].sort((a, b) => b.revenue - a.revenue)[0];
+    if (best && len > 1) worked.push(`Melhor dia: ${WEEKDAYS[new Date(best.date + "T12:00:00Z").getUTCDay()]} (${formatDateBR(best.date)}), com ${brl(best.revenue)}.`);
+  }
+
+  const content = ctx.raw.calendar.filter((c) => inR(c.date, start, end) && (c.status === "publicado" || c.status === "analisado"));
+  const measured = content.filter((c) => (c.resultViews ?? 0) > 0);
+  if (measured.length) {
+    const avg = measured.reduce((a, c) => a + c.resultViews, 0) / measured.length;
+    const sorted = [...measured].sort((a, b) => b.resultViews + b.resultSales * 500 - (a.resultViews + a.resultSales * 500));
+    sorted.slice(0, 2).forEach((c) => worked.push(`Conteúdo "${c.title}": ${c.resultViews.toLocaleString("pt-BR")} visualizações${c.resultSales ? ` e ${c.resultSales} venda(s)` : ""}.`));
+    sorted.filter((c) => c.resultViews < avg * 0.6).slice(0, 2).forEach((c) => notWorked.push(`Conteúdo "${c.title}" ficou abaixo da média (${c.resultViews.toLocaleString("pt-BR")} visualizações contra ${Math.round(avg).toLocaleString("pt-BR")}).`));
+    const kinds = new Map<string, number[]>();
+    measured.forEach((c) => kinds.set(c.kind, [...(kinds.get(c.kind) ?? []), c.resultViews]));
+    const bestKind = [...kinds.entries()].map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length] as const).sort((a, b) => b[1] - a[1])[0];
+    if (bestKind && kinds.size > 1) opps.push(`O formato que mais rendeu foi "${bestKind[0]}". Faça mais dele no próximo período.`);
+  } else if (content.length) {
+    opps.push(`${content.length} conteúdo(s) foram publicados, mas sem resultado registrado. No calendário, anote as visualizações e as vendas de cada um para saber o que funciona.`);
+  } else {
+    notWorked.push(`Nenhum conteúdo foi marcado como publicado no calendário ${label}.`);
+  }
+
+  ctx.raw.campaigns.filter((c) => c.startDate <= end && c.endDate >= start).forEach((c) => {
+    const r = c.spend > 0 ? c.revenue / c.spend : null;
+    if (r !== null && r >= 3) worked.push(`Campanha "${c.name}": cada R$ 1 investido voltou ${brl(r)}.`);
+    else if (r !== null && r < 1.5) notWorked.push(`Campanha "${c.name}" está gastando muito para o que vende (${brl(r)} para cada R$ 1).`);
+    else if (c.status === "ativa" && c.revenue === 0) notWorked.push(`Campanha "${c.name}" ativa sem vendas registradas.`);
+  });
+  const top = ctx.products.filter((p) => p.tags.includes("mais-vendido")).slice(0, 2);
+  top.forEach((p) => worked.push(`Produto campeão: ${p.name} (${p.unitsSold} vendidos).`));
+  const stalled = ctx.products.filter((p) => p.tags.includes("parado"));
+  if (stalled.length) notWorked.push(`${stalled.length} produto(s) parado(s) no estoque, como ${stalled.slice(0, 2).map((p) => p.name).join(" e ")}.`);
+  if (stalled.length) opps.push("Montar um kit com produtos parados e um campeão de vendas.");
+  ctx.upcoming.slice(0, 1).forEach((d) => opps.push(`${d.name} em ${d.daysLeft} dias: comece a divulgar presentes agora.`));
+  const inactive = ctx.raw.contacts.filter((c) => c.segment === "inativo" && c.optIn && !c.optOut).length;
+  if (inactive) opps.push(`${inactive} cliente(s) inativa(s) com autorização para receber mensagem: vale uma ação de reconquista.`);
+
+  const actions = [
+    !ms.length ? "Registrar os resultados de todo dia no dashboard." : null,
+    stalled.length ? `Criar promoção ou kit para ${stalled[0].name}.` : null,
+    ctx.upcoming[0] ? `Criar a campanha de ${ctx.upcoming[0].name} na Central de Campanhas.` : null,
+    inactive ? "Enviar mensagem de reconquista para as clientes inativas (quem autorizou)." : null,
+    "Planejar a próxima semana no calendário com 1 post e 5 Stories por dia.",
+    measured.length ? "Repetir o formato de conteúdo que mais rendeu." : "Anotar visualizações e vendas dos conteúdos publicados.",
+  ].filter(Boolean) as string[];
+
+  return {
+    title: `${period === "diario" ? "Relatório diário" : period === "semanal" ? "Relatório semanal" : "Relatório mensal"} · ${formatDateBR(start)}${len > 1 ? ` a ${formatDateBR(end)}` : ""}`,
+    summary,
+    worked: worked.length ? worked : ["Ainda não há dados suficientes para apontar o que funcionou."],
+    notWorked: notWorked.length ? notWorked : ["Nada abaixo do esperado nos dados registrados."],
+    opportunities: opps.length ? opps : ["Manter a constância e registrar resultados para a próxima análise."],
+    actions: actions.slice(0, 5),
+  };
+}
+
+/* ===================== Plano do CRM ===================== */
+
+export function crmPlan(ctx: BusinessContext): import("./schemas").CrmPlan {
+  const store = ctx.settings.storeName;
+  const sair = "\n\n(Se não quiser mais receber nossas mensagens, responda SAIR.)";
+  const by = (s: string) => ctx.raw.contacts.filter((c) => (c.stage ?? "lead-novo") === s).length;
+  const next = ctx.upcoming[0];
+  const top = ctx.products.find((p) => p.tags.includes("novo")) ?? ctx.products[0];
+  const prod = top ? `${top.name} (${brl(top.price)})` : "as novidades da semana";
+  return {
+    groups: [
+      { stage: "Lead novo", count: by("lead-novo"), action: "Boas-vindas com catálogo e pedido de autorização para enviar novidades.", message: `Oi, [nome]! Que bom ter você por aqui 💗 Sou da ${store}. Posso te mandar nosso catálogo com as novidades da semana?${sair}` },
+      { stage: "Interessado", count: by("interessado"), action: "Retomar o produto que ela viu, com foto em uso e oferta de reserva (até 48h).", message: `Oi, [nome]! Lembrei de você: aquela peça que você gostou ainda está disponível ✨ Quer que eu separe para você até amanhã?${sair}` },
+      { stage: "Cliente", count: by("cliente"), action: "Sugerir peças que combinam com a última compra e convidar para a lista VIP.", message: `Oi, [nome]! Separei umas peças que combinam muito com o que você levou da última vez 😍 Destaque: ${prod}. Quer ver as fotos?${sair}` },
+      { stage: "Cliente VIP", count: by("vip"), action: `Acesso antecipado${next ? ` à campanha de ${next.name}` : " às novidades"} + mimo exclusivo.`, message: `[nome], como cliente VIP você vê primeiro 👑 ${next ? `Nossa seleção de ${next.name}` : "As novidades"} já chegou${next ? "" : ""}, e reservei um mimo para a sua próxima compra. Posso te mostrar?${sair}` },
+      { stage: "Cliente inativo", count: by("inativo"), action: "Reconquista em 2 etapas: novidade primeiro; sem resposta em 5 dias, cupom de volta por 7 dias.", message: `Oi, [nome]! Aqui é da ${store} 💗 Sentimos sua falta! Chegaram peças lindas e lembrei de você. Quer dar uma olhadinha?${sair}` },
+    ],
+  };
 }

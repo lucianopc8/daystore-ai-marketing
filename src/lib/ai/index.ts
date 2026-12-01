@@ -8,7 +8,7 @@ import { buildContext, contextForPrompt, type BusinessContext } from "./context"
 import * as rules from "./rules";
 import { generateWithClaude } from "./claude";
 import {
-  Advice, ADVICE_TOPICS, CalendarPlan, CampaignResult, CaptionSet, DailyBrief, FeedPost, ReelsScript, StoreReport, StorySequence, WhatsAppMessages,
+  Advice, ADVICE_TOPICS, CrmPlan, REPORT_PERIODS, SmartReport, StudioPack, CalendarPlan, CampaignResult, CaptionSet, DailyBrief, FeedPost, ReelsScript, StoreReport, StorySequence, WhatsAppMessages,
   FEED_TYPES, REELS_TYPES, WA_PURPOSES, WA_STYLES,
   type AiRequest, type AiResponse,
 } from "./schemas";
@@ -27,7 +27,7 @@ export async function loadContext(): Promise<BusinessContext> {
   return buildContext({ today: todayISO(), settings, products, campaigns, calendar, metrics, contacts, tasks });
 }
 
-type Job = { schema: z.ZodType; task: string; fallback: () => unknown };
+type Job = { schema: z.ZodType; task: string; fallback: () => unknown; image?: string; extra?: Record<string, unknown> };
 
 function productLine(ctx: BusinessContext, r: { productId?: string; productName?: string; details?: string }) {
   const p = r.productId ? ctx.products.find((x) => x.id === r.productId) : null;
@@ -90,10 +90,31 @@ function buildJob(ctx: BusinessContext, req: AiRequest): Job {
       const prods = ctx.products.filter((p) => req.productIds.includes(p.id)).map((p) => p.name);
       return {
         schema: CampaignResult,
-        task: `Crie uma campanha do tipo "${req.type}" de ${req.startDate} a ${req.endDate}, orçamento de anúncios R$ ${req.budget}. Produtos: ${prods.length ? prods.join(", ") : "escolha os melhores do catálogo"}. ${req.notes ? `Observações: ${req.notes}.` : ""} Entregue: nome, objetivo, estratégia, público-alvo, produto, oferta, duração, calendário (dia a dia, até 10 itens, com canal), post para Instagram, 5 Stories, roteiro de Reels, mensagem de WhatsApp (com opt-out), sugestão de anúncio, CTA e métricas de sucesso.`,
+        task: `Crie uma campanha do tipo "${req.type}" de ${req.startDate} a ${req.endDate}, orçamento de anúncios R$ ${req.budget}. Produtos: ${req.productName ? `${req.productName}${req.productDetails ? ` (${req.productDetails})` : ""}` : prods.length ? prods.join(", ") : "escolha os melhores do catálogo"}. ${req.notes ? `Observações: ${req.notes}.` : ""} Entregue: nome, objetivo, estratégia, público-alvo, produto, oferta, duração, calendário (dia a dia, até 10 itens, com canal), post para Instagram, 5 Stories, roteiro de Reels, mensagem de WhatsApp (com opt-out), sugestão de anúncio, CTA e métricas de sucesso.`,
         fallback: () => rules.campaign(ctx, req),
       };
     }
+    case "studio":
+      return {
+        schema: StudioPack,
+        task: `ESTÚDIO CRIATIVO. Produto: ${req.productName}${req.price ? ` (R$ ${req.price})` : ""}. Descrição: ${req.description || "não informada"}. Público: ${req.audience || "o público da loja"}. Objetivo: ${req.objective || "vender mais"}. ${req.image ? "A foto do produto está anexada: descreva o que ela mostra em photoNotes, use os detalhes reais da peça nos textos e sugira como melhorar a foto." : "Não há foto: deixe photoNotes vazio."} Gere ideia de campanha, texto promocional, legenda, 5 Stories, roteiro de Reels, criativo de anúncio, texto para WhatsApp (com [nome] e opção de sair), composição visual, prompt de imagem em inglês e sugestão de vídeo publicitário.`,
+        fallback: () => rules.studio(ctx, req),
+        image: req.image,
+      };
+    case "report":
+      return {
+        schema: SmartReport,
+        task: `Escreva o ${REPORT_PERIODS[req.period]} de marketing (período terminando hoje, ${formatDateBR(ctx.today)}). Use os dados em "relatorio_dados". Linguagem simples, sem termos técnicos. Seções: o que funcionou, o que não funcionou, oportunidades e de 3 a 5 ações principais.`,
+        fallback: () => rules.smartReport(ctx, req.period),
+        extra: { relatorio_dados: rules.smartReport(ctx, req.period), conteudos_publicados: ctx.raw.calendar.filter((c) => c.status === "publicado" || c.status === "analisado").slice(-40).map((c) => ({ data: c.date, tipo: c.kind, titulo: c.title, visualizacoes: c.resultViews ?? 0, interacoes: c.resultEngagement ?? 0, vendas: c.resultSales ?? 0 })) },
+      };
+    case "crm-plan":
+      return {
+        schema: CrmPlan,
+        task: "Para cada grupo do CRM (Lead novo, Interessado, Cliente, Cliente VIP, Cliente inativo), diga quantos contatos há, a próxima ação recomendada e uma mensagem de WhatsApp pronta (com [nome] e opção de sair).",
+        fallback: () => rules.crmPlan(ctx),
+        extra: { contatos_por_estagio: rules.crmPlan(ctx).groups.map((g) => ({ estagio: g.stage, quantidade: g.count })) },
+      };
     case "calendar":
       return {
         schema: CalendarPlan,
@@ -111,7 +132,7 @@ export async function runAi(req: AiRequest): Promise<AiResponse> {
     return { engine: "regras", data: job.fallback(), generatedAt };
   }
   try {
-    const data = await generateWithClaude(job.schema, job.task, contextForPrompt(ctx));
+    const data = await generateWithClaude(job.schema, job.task, { ...contextForPrompt(ctx), ...(job.extra ?? {}) }, job.image);
     return { engine: "claude", data, generatedAt };
   } catch (error) {
     logger.error("ai.claude.failed", { action: req.action, error });

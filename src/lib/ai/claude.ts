@@ -28,7 +28,9 @@ Como você trabalha:
 
 export class AiRefusalError extends Error {}
 
-export async function generateWithClaude<S extends z.ZodType>(schema: S, task: string, context: unknown): Promise<z.infer<S>> {
+export async function generateWithClaude<S extends z.ZodType>(schema: S, task: string, context: unknown, image?: string): Promise<z.infer<S>> {
+  const text = `DADOS DA LOJA (JSON):\n${JSON.stringify(context)}\n\nTAREFA:\n${task}`;
+  const img = image?.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
   const started = Date.now();
   const response = await getClient().beta.messages.parse({
     model: env.aiModel,
@@ -40,7 +42,12 @@ export async function generateWithClaude<S extends z.ZodType>(schema: S, task: s
     messages: [
       {
         role: "user",
-        content: `DADOS DA LOJA (JSON):\n${JSON.stringify(context)}\n\nTAREFA:\n${task}`,
+        content: img
+          ? [
+              { type: "image", source: { type: "base64", media_type: img[1] as "image/jpeg" | "image/png" | "image/webp", data: img[2] } },
+              { type: "text", text },
+            ]
+          : text,
       },
     ],
   });

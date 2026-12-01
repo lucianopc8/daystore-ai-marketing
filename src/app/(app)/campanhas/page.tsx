@@ -59,7 +59,7 @@ export default function CampaignsPage() {
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                   <Stat label="Receita" value={brl(c.revenue)} />
                   <Stat label="Investido" value={brl(c.spend)} />
-                  <Stat label="ROAS" value={roas === null ? "—" : `${roas.toFixed(1)}x`} />
+                  <Stat label="ROAS" value={roas === null ? "—" : `${roas.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x`} />
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
                   {c.resultsSource === "simulado" && <SourceBadge source="simulado" />}
